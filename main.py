@@ -50,11 +50,11 @@ HIDDEN_DEPTH = 99      # hidden singles: every depth
 LOCKED_DEPTH = 0       # locked candidates: root only
 
 
-def solve_line(line):
+def solve_line(puzzle):
     """Solve one 81-character puzzle; returns the 81-character solution."""
-    if '.' not in line:
-        return line
-    vals = list(map(DIGS.__getitem__, line.encode('ascii').translate(TBL)))
+    if '.' not in puzzle:
+        return puzzle
+    vals = list(map(DIGS.__getitem__, puzzle.encode('ascii').translate(TBL)))
     g = vals
     cand = [FULL] * 81
     for i in range(81):
@@ -111,6 +111,10 @@ def _search(g, cand, empties, queue, ecd, dirty, depth):
         if not empties:
             return g
         # ---- hidden singles on the first dirty unit ----
+        # A unit is dirty when a cell in it was just solved. For that unit,
+        # `once` = digits placeable somewhere in it, `twice` = digits placeable
+        # in at least two of its cells, so once & ~twice are digits with exactly
+        # one home: pin that cell to the digit and let the queue propagate it.
         if dirty and depth <= HIDDEN_DEPTH:
             b = dirty & -dirty
             dirty ^= b
@@ -300,7 +304,8 @@ def _search(g, cand, empties, queue, ecd, dirty, depth):
             bits.append(bit)
         if len(bits) > 1:
             # least-constraining digit first (measured fastest on hard batches)
-            bits.sort(key=lambda bit: sum(1 for p in P[bi] if cand[p] & bit))
+            branch_peers = P[bi]
+            bits.sort(key=lambda bit: sum(1 for p in branch_peers if cand[p] & bit))
         for bit in bits:
             c2 = cand.copy()
             g2 = g.copy()
@@ -335,6 +340,7 @@ def main():
         out.append(sol)
     with open(os.path.join(outd, name[:-3] + '.out'), 'w', newline='\n') as f:
         f.write('\n'.join(out) + '\n')
+    return len(out)
 
 
 if __name__ == '__main__':
